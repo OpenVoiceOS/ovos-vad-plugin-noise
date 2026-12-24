@@ -18,7 +18,7 @@ NOT_RUN = {
     "python": "needs the installed package and its dependencies",
 }
 NOT_COMPARED = (
-    "extract_speech keys (ovos-plugin-manager)",
+    "extract_speech signature and keys (ovos-plugin-manager)",
     "shipped mycroft.conf values (ovos-config)",
     "listener calls (ovos-dinkum-listener)",
 )
@@ -105,6 +105,18 @@ for method in methods.values():
 
 factor = re.search(r"self\.max_energy \* ([\d.]+)", text("ovos_vad_plugin_noise/silence.py")).group(1)
 check("reset threshold factor", f"{factor} × `max_energy`" in text("docs/detection.md"), True)
+
+# class and method signatures
+class_def = next(n for n in plugin.body if isinstance(n, ast.ClassDef) and n.name == "NoiseVAD")
+signatures = []
+for node in class_def.body:
+    if isinstance(node, ast.FunctionDef):
+        node.args.args = node.args.args[1:]
+        name = "NoiseVAD" if node.name == "__init__" else node.name
+        signatures.append(f"{name}({ast.unparse(node.args)})")
+calls = [r[0].strip("`") for r in rows("docs/python.md", "Call")]
+check("class signatures",
+      sorted(c for c in calls if not c.startswith("extract_speech")), sorted(signatures))
 
 # entry point, package name and config blocks
 project = tomllib.loads(text("pyproject.toml"))["project"]

@@ -16,7 +16,7 @@ An OpenVoiceOS VAD plugin with no model. It finds silence from the energy of eac
 
 ## Test
 
-`.github/workflows/build_tests.yml` runs on a pull request to `dev`. It calls the shared `build-tests.yml` of `gh-automations`. That workflow builds the package, installs the wheel with the `test` extra, and runs `pytest test/ -v` with prereleases allowed.
+`.github/workflows/build_tests.yml` runs on a pull request to `dev`. It calls the shared `build-tests.yml` of `gh-automations`. That workflow builds the package, installs the wheel with the `test` extra, and runs `pytest test -v` with prereleases allowed.
 
 To run the tests in the clone:
 
@@ -40,5 +40,5 @@ The tests do not cover the `ratio` method or the `all` method.
 
 ## Facts for a change
 
-- `silence.py` imports `audioop`. `pyproject.toml` does not declare `audioop-lts`. The package relies on `ovos-plugin-manager` to install it.
+- `silence.py` imports `audioop`, which the standard library does not have from Python 3.13. `pyproject.toml` does not declare the replacement, `audioop-lts`. On Python 3.13 or later the package relies on `ovos-plugin-manager` to install it. The release 2.1.0 of that package does not declare it.
 - The release workflows change `version.py` and `CHANGELOG.md`. Do not edit these files.
