@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.3a9](https://github.com/OpenVoiceOS/ovos-vad-plugin-noise/tree/0.1.3a9) (2026-12-26)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-vad-plugin-noise/compare/0.1.3a8...0.1.3a9)
+
+**Merged pull requests:**
+
+- ci: use the standard PR label workflow [\#27](https://github.com/OpenVoiceOS/ovos-vad-plugin-noise/pull/27) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.1.3a8](https://github.com/OpenVoiceOS/ovos-vad-plugin-noise/tree/0.1.3a8) (2026-09-16)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-vad-plugin-noise/compare/0.1.3a7...0.1.3a8)
