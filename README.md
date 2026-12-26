@@ -1,56 +1,90 @@
 # Noise VAD
 
-Noise VAD is a voice activity detection (VAD) plugin for [OpenVoiceOS](https://github.com/OpenVoiceOS). It decides if an audio chunk contains speech by looking at its energy level, not its content.
+<!-- agent-hint
+covers: what the plugin does, install, the mycroft.conf block, config keys, one Python example
+source: ovos_vad_plugin_noise/__init__.py, ovos_vad_plugin_noise/silence.py, pyproject.toml, test/test_e2e_listener.py
+generated: no
+verify: python3 docs/check_examples.py
+see: docs/index.md
+-->
 
-The plugin comes from the old [ovos-listener](https://github.com/OpenVoiceOS/ovos-listener/blob/dev/ovos_listener/silence.py) project. Use it as a fallback VAD. It runs on all platforms, including 32-bit systems, because it needs no machine learning model.
+This [OpenVoiceOS](https://github.com/OpenVoiceOS) voice activity detection (VAD) plugin decides if an audio chunk is speech or silence. It uses the energy of the chunk, not its content, so it needs no machine learning model. In the `mycroft.conf` that `ovos-config` ships, it is the last step of the VAD fallback chain.
+
+With the default method, a steady background noise reads as speech until a sound with more than two times its energy arrives. Read [How the plugin decides](docs/detection.md) before you select this plugin.
 
 ## Install
 
 ```bash
-pip install ovos-vad-plugin-noise
+uv pip install --prerelease=allow ovos-vad-plugin-noise
 ```
 
-## Usage
+Run this command in the Python environment of your listener. Then restart the listener.
 
-Set `ovos-vad-plugin-noise` as the VAD module in your listener configuration.
+The release 0.1.2 requires `ovos-plugin-manager` below 2.0.0. The `--prerelease=allow` flag selects a release that requires `ovos-plugin-manager` 2.1.0 or later.
 
-```javascript
+## Configuration
+
+Set the plugin as the VAD module in `mycroft.conf`.
+
+```json
 {
-    "listener": {
-        "VAD": {
-            "module": "ovos-vad-plugin-noise",
-            "ovos-vad-plugin-noise": {
-                "method": "all",
-                "max_current_ratio_threshold": 2.0,
-                "energy_threshold": 1000.0
-            }
-        }
+  "listener": {
+    "VAD": {
+      "module": "ovos-vad-plugin-noise",
+      "ovos-vad-plugin-noise": {
+        "method": "all",
+        "max_current_ratio_threshold": 2.0
+      }
     }
+  }
 }
 ```
 
-### Arguments
+The plugin reads these keys from its own block. The default is the value that the plugin code uses when the key is absent.
 
-- `max_energy` (float, optional): maximum denoise energy value. If not set, the plugin sets it dynamically from the observed audio.
-- `max_current_ratio_threshold` (float, default `2.0`): ratio of max energy to current energy below which the plugin treats the audio as speech.
-- `energy_threshold` (float, optional): energy threshold above which the plugin treats the audio as speech. If not set, the plugin sets it dynamically from the observed audio.
-- `method` (string, default `"all"`): method the plugin uses to decide if a chunk contains silence or speech. See Methods below.
+| Key | Default | Effect |
+|---|---|---|
+| `method` | `"all"` | The test that finds silence: `"ratio"`, `"threshold"` or `"all"`. The value `"all"` runs the ratio test only. |
+| `max_current_ratio_threshold` | `2.0` | Ratio test: a chunk is silence when the reference energy divided by the chunk energy is larger than this value. |
+| `energy_threshold` | none | Threshold test: a chunk is silence when its energy is less than this value. The ratio test ignores this key. |
+| `max_energy` | none | The reference energy of the ratio test. Without it, the reference is the largest chunk energy since the start or the last `reset()`. |
 
-### Methods
+The `mycroft.conf` that `ovos-config` ships sets `method` to `"all"`, `max_current_ratio_threshold` to `2.0` and `energy_threshold` to `1000.0` for this plugin. Your own configuration overrides these values.
 
-The values are lowercase. An unrecognized value, including an uppercase spelling such as
-`"ALL"`, is not rejected. It silently falls back to ratio-only detection.
+With `"method": "threshold"`, give `energy_threshold` a value. With no `energy_threshold` and no `max_energy`, the plugin reports each chunk as silence.
 
-- `"ratio"`: use only the max/current energy ratio threshold.
-- `"threshold"`: use only the current energy threshold.
-- `"all"`: use both the max/current energy ratio and the current energy threshold.
+The plugin does not read the `silence_method` key of `listener.VAD`.
 
-## Related projects
+## Example
 
-- [ovos-plugin-manager](https://github.com/OpenVoiceOS/ovos-plugin-manager) loads and manages this plugin.
-- [ovos-dinkum-listener](https://github.com/OpenVoiceOS/ovos-dinkum-listener) is the OVOS listener that uses VAD plugins like this one.
-- [ovos-listener](https://github.com/OpenVoiceOS/ovos-listener) is the original project this plugin's code came from.
+Run this code from a clone of the repository. The two results are the ones that `test/test_e2e_listener.py` asserts.
+
+```python
+import wave
+
+from ovos_vad_plugin_noise import NoiseVAD
+
+vad = NoiseVAD(config={"method": "threshold", "energy_threshold": 200})
+
+with wave.open("test/fixtures/command.wav", "rb") as wav:
+    frames = wav.readframes(wav.getnframes())
+
+print(vad.is_silence(b"\x00" * 960))              # True
+print(vad.is_silence(frames[18 * 960:19 * 960]))  # False
+```
+
+## Documentation
+
+| Page | What you get there |
+|---|---|
+| [How the plugin decides](docs/detection.md) | The chunk energy, the two tests, `reset()`, limits and tuning |
+| [Use from Python](docs/python.md) | The factory, the class methods and speech trimming |
+| [VAD plugins, OVOS technical manual](https://openvoiceos.github.io/beta-technical-manual/vad-plugins/) | The role of VAD in the listener and the other VAD plugins |
+
+## Credits
+
+The energy detector in `ovos_vad_plugin_noise/silence.py` comes from [ovos-listener](https://github.com/OpenVoiceOS/ovos-listener/blob/dev/ovos_listener/silence.py). The header of the file gives the copyright to Mycroft AI Inc. A comment in the file thanks the [speech_recognition](https://github.com/Uberi/speech_recognition) library for the energy computation.
 
 ## License
 
-Apache-2.0
+[Apache License 2.0](LICENSE)
