@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.3a10](https://github.com/OpenVoiceOS/ovos-vad-plugin-noise/tree/0.1.3a10) (2026-12-26)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-vad-plugin-noise/compare/0.1.3a9...0.1.3a10)
+
+**Merged pull requests:**
+
+- docs: rewrite the README and add a docs folder [\#29](https://github.com/OpenVoiceOS/ovos-vad-plugin-noise/pull/29) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.1.3a9](https://github.com/OpenVoiceOS/ovos-vad-plugin-noise/tree/0.1.3a9) (2026-12-26)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-vad-plugin-noise/compare/0.1.3a8...0.1.3a9)
