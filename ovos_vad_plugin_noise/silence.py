@@ -17,6 +17,10 @@ import typing
 from enum import Enum
 
 
+# energy threshold, as a part of the highest energy, when none is configured
+DYNAMIC_THRESHOLD_FACTOR = 0.3
+
+
 class SilenceMethod(str, Enum):
     """Method used to determine if an audio frame contains silence.
 
@@ -29,7 +33,7 @@ class SilenceMethod(str, Enum):
       Only use current energy threshold
 
     ALL
-      max/current energy ratio, and current energy threshold
+      max/current energy ratio, and current energy threshold if one is configured
     """
     RATIO = "ratio"
     THRESHOLD = "threshold"
@@ -95,7 +99,7 @@ class SilenceDetector:
     def reset(self):
         self.energy = 0
         if self.dynamic_thresh and self.max_energy:
-            self.current_energy_threshold = self.max_energy * 0.3
+            self.current_energy_threshold = self.max_energy * DYNAMIC_THRESHOLD_FACTOR
         if self.dynamic_max_energy:
             self.max_energy = None
 
@@ -107,27 +111,21 @@ class SilenceDetector:
             # Compute debiased energy of audio chunk
             energy = SilenceDetector.get_debiased_energy(chunk)
 
+            if self.dynamic_max_energy:
+                self.max_energy = max(energy, self.max_energy or 0)
+
             if self.use_ratio:
                 # Ratio of max/current energy compared to threshold
-                if self.dynamic_max_energy:
-                    # Overwrite max energy
-                    if self.max_energy is None:
-                        self.max_energy = energy
-                    else:
-                        self.max_energy = max(energy, self.max_energy)
-
-                assert self.max_energy is not None
-                if energy > 0:
-                    ratio = self.max_energy / energy
-                else:
-                    # Not sure what to do here
-                    ratio = 0
+                ratio = self.max_energy / energy if energy > 0 else float("inf")
 
                 assert self.max_current_ratio_threshold is not None
                 all_silence = all_silence and (ratio > self.max_current_ratio_threshold)
-            elif self.use_current and self.current_energy_threshold is not None:
+            if self.use_current and not (self.use_ratio and self.dynamic_thresh):
                 # Current energy compared to threshold
-                all_silence = all_silence and (energy < self.current_energy_threshold)
+                threshold = self.current_energy_threshold
+                if threshold is None:
+                    threshold = self.max_energy * DYNAMIC_THRESHOLD_FACTOR
+                all_silence = all_silence and (energy == 0 or energy < threshold)
 
         if all_silence or not self.energy:
             self.energy = energy
